@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nákupný zoznam</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f7d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nákup">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--muted:#8a877f;--line:#e7e4dc;--accent:#2f7d4f;--accent-soft:#e3f1e8;--danger:#c2412d}
+  @media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#21211e;--ink:#f1efe8;--muted:#9a978e;--line:#33322d;--accent:#5cbf84;--accent-soft:#1f3328;--danger:#ef7a66}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  header{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 12px;gap:10px}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  .count{color:var(--muted);font-size:14px}
+  .shareBtn{flex:none;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;align-self:center}
+  form{display:flex;gap:8px;margin-bottom:18px}
+  input[type=text]{flex:1;min-width:0;font:inherit;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:12px}
+  .add{background:var(--accent);color:#fff;padding:0 18px;font-weight:600}
+  .add:disabled{opacity:.5}
+  ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  li{display:flex;align-items:center;gap:12px;padding:12px 10px 12px 14px;border-top:1px solid var(--line)}
+  li:first-child{border-top:none}
+  .check{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;padding:0}
+  .check svg{opacity:0}
+  li.done .check{background:var(--accent);border-color:var(--accent)}
+  li.done .check svg{opacity:1}
+  .name{flex:1;cursor:pointer;word-break:break-word;user-select:none}
+  li.done .name{color:var(--muted);text-decoration:line-through}
+  .del{flex:none;background:transparent;color:var(--muted);width:34px;height:34px;font-size:20px;line-height:1;border-radius:8px}
+  .del:hover{color:var(--danger);background:var(--bg)}
+  .section{display:flex;justify-content:space-between;align-items:center;margin:22px 4px 8px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .link{background:transparent;color:var(--danger);font-size:13px;padding:4px 6px;text-transform:none;letter-spacing:0}
+  .empty,.status{text-align:center;color:var(--muted);padding:28px 12px}
+  .status.note{padding:8px;font-size:13px}
+  .hidden{display:none !important}
+  .addwrap{position:relative;margin-bottom:18px}
+  .addwrap form{margin-bottom:0}
+  .sugg{list-style:none;margin:6px 0 0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+  .sugg li{padding:0;border-top:1px solid var(--line);gap:0}
+  .sugg li:first-child{border-top:none}
+  .sugg .pick{flex:1;text-align:left;background:transparent;color:var(--ink);padding:12px 14px;border-radius:0}
+  .sugg .pick b{font-weight:700}
+  .sugg .pick.active,.sugg .pick:hover{background:var(--accent-soft)}
+  .sugg .forget{flex:none;background:transparent;color:var(--muted);width:40px;height:44px;font-size:18px;border-radius:0}
+  .sugg .forget:hover{color:var(--danger)}
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 16px;padding:2px 16px 4px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .tab .n{font-size:12px;color:var(--muted);background:var(--bg);border-radius:999px;padding:1px 7px;min-width:20px;text-align:center}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .tab.on .n{background:rgba(255,255,255,.25);color:#fff}
+  .tab.plus{color:var(--accent);font-weight:600;padding:8px 13px}
+  .newtab{margin:-6px 0 16px}
+  .newtab .cancel{background:transparent;color:var(--muted);padding:0 10px}
+  .listtools{display:flex;justify-content:center;margin-top:28px}
+  .listtools .link{color:var(--muted)}
+  .listtools .link.armed{color:var(--danger);font-weight:600}
+  .share{margin-bottom:16px}
+  .share .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .share .row:first-child{margin-top:0}
+  .share input[type=text]{padding:11px 12px;font-size:14px}
+  .share .hint{font-size:12px;color:var(--muted);margin:8px 2px 0}
+  .copyBtn{background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600;padding:10px 14px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🛒 Nákup</h1>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="count" id="count"></span>
+      <button class="shareBtn" id="shareBtn" type="button">Zdieľať</button>
+    </div>
+  </header>
+
+  <div class="share hidden" id="share">
+    <div class="row">
+      <button class="copyBtn" id="copyLink" type="button" style="flex:1">Kopírovať odkaz na tento zoznam</button>
+    </div>
+    <div class="row">
+      <input type="text" id="joinInput" placeholder="Kód alebo odkaz iného zoznamu" autocomplete="off" spellcheck="false">
+      <button class="add" id="joinBtn" type="button">Pripojiť</button>
+    </div>
+    <p class="hint">Kto otvorí odkaz, vidí a upravuje ten istý zoznam. Po pridaní na plochu si ho telefón pamätá aj bez zadávania kódu.</p>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <form id="newTab" class="newtab hidden" autocomplete="off">
+    <input type="text" id="newTabInput" placeholder="Názov zoznamu (napr. Drogéria)" maxlength="30" enterkeyhint="done">
+    <button class="add" type="submit">Vytvoriť</button>
+    <button class="cancel" type="button" id="newTabCancel">Zrušiť</button>
+  </form>
+
+  <div class="addwrap">
+    <form id="form" autocomplete="off">
+      <input type="text" id="input" placeholder="Pridať položku…" maxlength="80" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="sugg">
+      <button class="add" id="addBtn" type="submit">Pridať</button>
+    </form>
+    <ul class="sugg hidden" id="sugg" role="listbox"></ul>
+  </div>
+
+  <div class="status" id="status">Načítavam zoznam…</div>
+
+  <ul id="todo" class="hidden"></ul>
+  <div class="empty hidden" id="empty">Všetko kúpené 🎉</div>
+
+  <div class="section hidden" id="doneHead">
+    <span>V košíku</span>
+    <button class="link" id="clearDone" type="button">Vymazať kúpené</button>
+  </div>
+  <ul id="done" class="hidden"></ul>
+
+  <div class="listtools hidden" id="listTools">
+    <button class="link" id="delList" type="button">Odstrániť tento zoznam</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://textdb.online';
+const DEFAULT_CODE = 'nakupzoznam7f3a9c2e5b1d4a6f';
+const DEFAULT = 'potraviny';
+const checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---- pôvodné dáta (data.json): formát id|názov|listId|čas ---- */
+const SEED_LISTS = `potraviny|Potraviny|0|1700000000000
+l-ikea|Ikea|1|1797151500000
+l-survival-mxw5ve98|Survival|2|1797790207725`;
+const SEED_ITEMS = `3dl134j851dv0ne1h2e3|Sojove mlieko|potraviny|1797595362678
+424jt22kzjec2ck5gi61|Skrtidlo|l-survival-mxw5ve98|1797790280080
+4m3l0apitj2sodymv3j2|Bandasky na benzin|l-survival-mxw5ve98|1797790308799
+8unu6gkti568hqr2wmyx|Vrecia na smeti|l-survival-mxw5ve98|1797790219365
+9rs905k2n0jnrsqy8tc4|Mlieko|potraviny|1797595327777
+b0jjz1cmghzq6o3ar7em|Oblatky|potraviny|1797595374211
+b0uehwmshpfg7z1vmfbb|Spacaky|l-survival-mxw5ve98|1797790212901
+cof9bzkwoouwuadqmo72|Bandasky na vodu|l-survival-mxw5ve98|1797790300783
+ik4sve3mbmfi8d2b0rja|Drogeria|l-survival-mxw5ve98|1797790380338
+ikea-biele-nadoby|Biele nádoby do kuchyne|l-ikea|1797151500000
+j55hltgc2r0wmmo0du69|Garmin inreach|l-survival-mxw5ve98|1797790256780
+k7zk17w0hoetjq4r97np|Celovka x3|l-survival-mxw5ve98|1797790454806
+ldmzvpnikreq8j5c7uwq|Multifunkcny noz|l-survival-mxw5ve98|1797790274828
+pq8zj6v2d3ajl404ddxs|Reflexny pasik|l-survival-mxw5ve98|1797790433803
+s1d4hmwsbyt4ih61kvze|Mala lekarnicka|l-survival-mxw5ve98|1797790398696
+ttfhz9z3rz7qtsxol82h|Lepiaca paska|l-survival-mxw5ve98|1797790233462
+ztv3tmkdbfcplc5uai6w|Zenska hygiena|l-survival-mxw5ve98|1797790372288`;
+const SEED_HIST = `k-bezlakto-cottage-x2|Bezlakto cottage x2|potraviny|1795269066996
+k-bezlakto-jogurt-biely-x2|Bezlakto jogurt biely x2|potraviny|1795269065990
+k-caj|Caj|potraviny|1797408313597
+k-cerealie-pre-aliho|Cerealie pre aliho|potraviny|1796722323023
+k-chipsy|Chipsy|potraviny|1797408371153
+k-chlieb-rozky|Chlieb / rožky|potraviny|1795269077021
+k-cviklq|Cviklq|potraviny|1795950291710
+k-dezert|Dezert|potraviny|1795758579230
+k-dzus|Dzus|potraviny|1795950284737
+k-hladka-muka|Hladka muka|potraviny|1797083900074
+k-horcica|Horcica|potraviny|1796722324188
+k-jogurty|Jogurty|potraviny|1797411625397
+k-kapsule-na-kavu|Kapsule na kavu|potraviny|1796722323632
+k-ketchup|Ketchup|potraviny|1796722324909
+k-korenie-do-pernikov|Korenie do pernikov|potraviny|1797083894753
+k-kozi-syr|Kozi syr|potraviny|1795950283507
+k-krizovky|Krizovky|potraviny|1796991915657
+k-krupica|Krupica|potraviny|1797149505108
+k-lasagne|Lasagne|potraviny|1796970008676
+k-lucina|Lucina|potraviny|1797083926084
+k-maslo|Maslo|potraviny|1797408352105
+k-maso-na-vyvar|Maso na vyvar|potraviny|1797083901398
+k-mineralka|Mineralka|potraviny|1795950288774
+k-mlete-maso|Mleté mäso|potraviny|1795269077868
+k-mlieko|Mlieko|potraviny|1797595328267
+k-natierka|Nátierka|potraviny|1795269084417
+k-nealko-pivo|Nealko pivo|potraviny|1795950286692
+k-nejake-ovocie|Nejaké ovocie|potraviny|1795269083390
+k-oblatky|Oblatky|potraviny|1797595374538
+k-olej|Olej|potraviny|1796722322381
+k-paprika|Paprika|potraviny|1795269080380
+k-paradajky|Paradajky|potraviny|1795269079006
+k-parky|Párky|potraviny|1795950285396
+k-pecivo|Pecivo|potraviny|1797408329169
+k-pivo|Pivo|potraviny|1795950291114
+k-pivo-matus|Pivo - matus|potraviny|1797083895811
+k-platkovy-syr|Plátkový syr|potraviny|1795950287301
+k-polohruba-muka|Polohruba muka|potraviny|1797083897023
+k-pretlacac-na-zemiaky|Pretlacac na zemiaky|potraviny|1797409825642
+k-prosecco|Prosecco|potraviny|1795950281059
+k-ryba|Ryba|potraviny|1795950290573
+k-ryza|Ryža|potraviny|1795269076465
+k-sacky-na-smeti|Sacky na smeti|potraviny|1795950282801
+k-sampanske|Sampanske|potraviny|1797083896354
+k-sekundove-lepidlo|Sekundove lepidlo|potraviny|1796970009295
+k-slane-tycinky|Slane tycinky|potraviny|1795950281674
+k-sojove-mlieko|Sojove mlieko|potraviny|1797595362968
+k-spenatove-listy|Spenatove listy|potraviny|1795950282279
+k-sunka|Šunka|potraviny|1795269069797
+k-syr|Syr|potraviny|1797408387011
+k-toaletny-papier|Toaletny papier|potraviny|1797083897856
+k-treska|Treska|potraviny|1795950289958
+k-uhorka|Uhorka|potraviny|1795269081789
+k-vajicka|Vajicka|potraviny|1797408393673
+k-vlhcene-utoerky-na-prach|Vlhcene utoerky na prach|potraviny|1797083898430
+k-zelenina|Zelenina|potraviny|1795950292826
+k-zelenina-na-vyvar|Zelenina na vyvar|potraviny|1797083898953
+k-zemiaky|Zemiaky|potraviny|1795950284222
+k-zubna-pasta|Zubná pasta|potraviny|1795950293439
+k-zubna-pasta-sensodin|Zubna pasta - sensodin|potraviny|1797083893489
+l-ikea--k-biele-nadoby-do-kuchyne|Biele nádoby do kuchyne|l-ikea|1797151500000
+l-survival-mxw5ve98--k-bandasky-na-benzin|Bandasky na benzin|l-survival-mxw5ve98|1797790309131
+l-survival-mxw5ve98--k-bandasky-na-vodu|Bandasky na vodu|l-survival-mxw5ve98|1797790301139
+l-survival-mxw5ve98--k-celovka|Celovka|l-survival-mxw5ve98|1797790408459
+l-survival-mxw5ve98--k-celovka-x3|Celovka x3|l-survival-mxw5ve98|1797790455138
+l-survival-mxw5ve98--k-drogeria|Drogeria|l-survival-mxw5ve98|1797790380679
+l-survival-mxw5ve98--k-garmin-inreach|Garmin inreach|l-survival-mxw5ve98|1797790257166
+l-survival-mxw5ve98--k-lepiaca-paska|Lepiaca paska|l-survival-mxw5ve98|1797790233827
+l-survival-mxw5ve98--k-mala-lekarnicka|Mala lekarnicka|l-survival-mxw5ve98|1797790399042
+l-survival-mxw5ve98--k-multifunkcny-noz|Multifunkcny noz|l-survival-mxw5ve98|1797790275144
+l-survival-mxw5ve98--k-reflexny-pasik|Reflexny pasik|l-survival-mxw5ve98|1797790434162
+l-survival-mxw5ve98--k-skrtidlo|Skrtidlo|l-survival-mxw5ve98|1797790280436
+l-survival-mxw5ve98--k-spacaky|Spacaky|l-survival-mxw5ve98|1797790213466
+l-survival-mxw5ve98--k-vrecia-na-smeti|Vrecia na smeti|l-survival-mxw5ve98|1797790219713
+l-survival-mxw5ve98--k-zenska-hygiena|Zenska hygiena|l-survival-mxw5ve98|1797790372609`;
+
+const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const keyOf = s => {
+  const k = norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
+  if (k) return "k-" + k;
+  let h = 0; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return "h-" + h.toString(36);
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const listOf = x => x.listId || DEFAULT;
+const histKey = (name, lid) => lid === DEFAULT ? keyOf(name) : lid + "--" + keyOf(name);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---- kód zoznamu z URL alebo pamäte ---- */
+const CODE = (() => {
+  try {
+    const m = location.hash.match(/[#&?]k=([a-zA-Z0-9_-]{6,60})/);
+    if (m) { localStorage.setItem('nakup-code', m[1]); return m[1]; }
+    const s = localStorage.getItem('nakup-code');
+    if (s) return s;
+  } catch (e) {}
+  return DEFAULT_CODE;
+})();
+
+/* ---- stav ---- */
+let state = { v: 1, lists: [], items: [], history: [] };
+let loaded = false, syncing = false, pushTimer = null;
+let items = [], lists = [], history = [];
+let readOnly = false, active = -1, shown = [];
+let current = DEFAULT;
+try { current = localStorage.getItem('nakup-tab') || DEFAULT; } catch (e) {}
+
+function saveCache() { try { localStorage.setItem('nakup-state-' + CODE, JSON.stringify(state)); } catch (e) {} }
+function loadCache() { try { const t = localStorage.getItem('nakup-state-' + CODE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+
+function seedState() {
+  const rows = t => t.split('\n').map(l => l.split('|'));
+  const now = Date.now();
+  return {
+    v: 1,
+    lists: rows(SEED_LISTS).map(a => ({ id: a[0], name: a[1], order: +a[2], createdAt: +a[3], updatedAt: +a[3] })),
+    items: rows(SEED_ITEMS).map(a => ({ id: a[0], name: a[1], listId: a[2], createdAt: +a[3], done: false, updatedAt: +a[3] })),
+    history: rows(SEED_HIST).map(a => ({ id: a[0], name: a[1], listId: a[2], lastUsed: +a[3], updatedAt: +a[3] }))
+  };
+}
+
+function canonical(s) {
+  const c = k => (s[k] || []).slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return JSON.stringify({ lists: c('lists'), items: c('items'), history: c('history') });
+}
+function merge(a, b) {
+  const m = (x, y) => {
+    const map = new Map();
+    for (const e of (x || [])) map.set(e.id, e);
+    for (const e of (y || [])) { const cur = map.get(e.id); if (!cur || (e.updatedAt || 0) > (cur.updatedAt || 0)) map.set(e.id, e); }
+    return [...map.values()];
+  };
+  return { v: 1, lists: m(a.lists, b.lists), items: m(a.items, b.items), history: m(a.history, b.history) };
+}
+
+/* ---- vzdialené úložisko ---- */
+async function getDoc() {
+  const r = await fetch(API + '/' + encodeURIComponent(CODE) + '?t=' + Date.now(), { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const t = (await r.text()).trim();
+  if (!t || t === 'Not Found') return null;
+  try { const j = JSON.parse(t); return (j && typeof j === 'object' && j.items) ? j : null; } catch (e) { return null; }
+}
+async function putDoc(s) {
+  const body = new URLSearchParams({ key: CODE, value: JSON.stringify(s) });
+  const r = await fetch(API + '/update', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+
+async function sync() {
+  if (syncing) return;
+  syncing = true;
+  try {
+    const remote = await getDoc();
+    const merged = remote ? merge(state, remote) : state;
+    if (!remote || canonical(merged) !== canonical(remote)) await putDoc(merged);
+    if (canonical(merged) !== canonical(state)) { state = merged; saveCache(); render(); }
+    loaded = true;
+    setStatus((state.items || []).filter(i => !i.deleted).length ? '' : 'Zoznam je prázdny – pridaj prvú položku.');
+  } catch (e) {
+    setStatus('Zmena sa uloží, keď bude signál – skúšam znova…', true);
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(sync, 4000);
+  } finally { syncing = false; }
+}
+
+function touch() { render(); saveCache(); clearTimeout(pushTimer); pushTimer = setTimeout(sync, 250); }
+
+setInterval(() => { if (!document.hidden) sync(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+window.addEventListener('online', () => sync());
+window.addEventListener('focus', () => sync());
+
+/* ---- odvodené zoznamy ---- */
+function allLists() {
+  const map = new Map((lists || []).filter(l => !l.deleted).map(l => [l.id, l]));
+  if (!map.has(DEFAULT)) map.set(DEFAULT, { id: DEFAULT, name: 'Potraviny', order: 0 });
+  return [...map.values()].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+function suggestions(q) {
+  const nq = norm(q);
+  if (!nq) return [];
+  const onList = new Set(items.filter(i => !i.done).map(i => norm(i.name)));
+  const scored = [];
+  for (const h of history) {
+    if (h.deleted || listOf(h) !== current) continue;
+    const n = norm(h.name || '');
+    if (!n || onList.has(n) || n === nq) continue;
+    let score = -1;
+    if (n.startsWith(nq)) score = 3;
+    else if (n.split(/[\s\/,-]+/).some(w => w.startsWith(nq))) score = 2;
+    else if (nq.length >= 2 && n.includes(nq)) score = 1;
+    if (score > 0) scored.push({ h, score });
+  }
+  scored.sort((a, b) => b.score - a.score || (b.h.lastUsed || 0) - (a.h.lastUsed || 0));
+  return scored.slice(0, 6).map(x => x.h);
+}
+
+function highlight(name, q) {
+  const n = norm(name), nq = norm(q);
+  const i = n.indexOf(nq);
+  if (i < 0 || n.length !== name.length) return esc(name);
+  return esc(name.slice(0, i)) + '<b>' + esc(name.slice(i, i + nq.length)) + '</b>' + esc(name.slice(i + nq.length));
+}
+
+function renderSugg() {
+  const q = $('input').value;
+  shown = readOnly ? [] : suggestions(q);
+  const ul = $('sugg');
+  if (!shown.length) { ul.classList.add('hidden'); ul.replaceChildren(); active = -1; return; }
+  if (active >= shown.length) active = shown.length - 1;
+  ul.replaceChildren(...shown.map((h, idx) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick' + (idx === active ? ' active' : '');
+    b.setAttribute('role', 'option');
+    b.innerHTML = highlight(h.name, q);
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.onclick = () => addItem(h.name);
+    const f = document.createElement('button');
+    f.type = 'button'; f.className = 'forget'; f.textContent = '×';
+    f.title = 'Zabudnúť návrh'; f.setAttribute('aria-label', 'Zabudnúť návrh ' + h.name);
+    f.addEventListener('mousedown', e => e.preventDefault());
+    f.onclick = () => { h.deleted = true; h.updatedAt = Date.now(); touch(); renderSugg(); $('input').focus(); };
+    li.append(b, f);
+    return li;
+  }));
+  ul.classList.remove('hidden');
+}
+
+/* ---- akcie ---- */
+function remember(name) {
+  const now = Date.now();
+  const id = histKey(name, current);
+  const h = state.history.find(x => x.id === id);
+  if (h) { h.lastUsed = now; h.updatedAt = now; h.deleted = false; }
+  else state.history.push({ id, name, listId: current, lastUsed: now, updatedAt: now });
+}
+
+function addItem(raw) {
+  const name = String(raw || '').trim();
+  if (!name) return;
+  const now = Date.now();
+  const ex = state.items.find(i => !i.deleted && listOf(i) === current && norm(i.name) === norm(name));
+  if (ex) { if (ex.done) { ex.done = false; ex.updatedAt = now; } }
+  else state.items.push({ id: uid(), name, done: false, listId: current, createdAt: now, updatedAt: now });
+  remember(name);
+  $('input').value = ''; active = -1; renderSugg();
+  touch(); $('input').focus();
+}
+
+function toggleItem(d) { d.done = !d.done; d.updatedAt = Date.now(); touch(); }
+function deleteItem(d) { d.deleted = true; d.updatedAt = Date.now(); touch(); }
+
+function setStatus(text, note) {
+  const s = $('status');
+  if (!text) { s.classList.add('hidden'); return; }
+  s.textContent = text; s.classList.remove('hidden'); s.classList.toggle('note', !!note);
+}
+
+function row(d) {
+  const li = document.createElement('li');
+  if (d.done) li.className = 'done';
+  const c = document.createElement('button');
+  c.className = 'check'; c.type = 'button'; c.innerHTML = checkSvg;
+  c.setAttribute('aria-label', d.done ? 'Označiť ako nekúpené' : 'Označiť ako kúpené');
+  const n = document.createElement('span');
+  n.className = 'name'; n.textContent = d.name;
+  const x = document.createElement('button');
+  x.className = 'del'; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Odstrániť');
+  const t = () => toggleItem(d);
+  c.onclick = t; n.onclick = t;
+  x.onclick = () => deleteItem(d);
+  if (readOnly) { c.disabled = true; x.classList.add('hidden'); n.onclick = null; }
+  li.append(c, n, x);
+  return li;
+}
+
+function renderTabs() {
+  const ls = allLists();
+  if (!ls.some(l => l.id === current)) current = DEFAULT;
+  const btns = ls.map(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab' + (l.id === current ? ' on' : '');
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', l.id === current);
+    const cnt = state.items.filter(i => !i.deleted && listOf(i) === l.id && !i.done).length;
+    b.innerHTML = esc(l.name || 'Zoznam') + (cnt ? ' <span class="n">' + cnt + '</span>' : '');
+    b.onclick = () => selectTab(l.id);
+    return b;
+  });
+  if (!readOnly) {
+    const p = document.createElement('button');
+    p.type = 'button'; p.className = 'tab plus'; p.textContent = '+ Nový';
+    p.setAttribute('aria-label', 'Pridať zoznam');
+    p.onclick = () => { $('newTab').classList.remove('hidden'); $('newTabInput').focus(); };
+    btns.push(p);
+  }
+  $('tabs').replaceChildren(...btns);
+  const on = $('tabs').querySelector('.tab.on');
+  if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function selectTab(id) {
+  current = id;
+  try { localStorage.setItem('nakup-tab', id); } catch (e) {}
+  disarmDelete();
+  $('input').value = ''; active = -1; renderSugg();
+  render();
+}
+
+function render() {
+  const live = (state.items || []).filter(i => !i.deleted);
+  items = live.filter(i => listOf(i) === current);
+  lists = state.lists || [];
+  history = state.history || [];
+  renderTabs();
+  const todo = items.filter(i => !i.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const done = items.filter(i => i.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  $('todo').replaceChildren(...todo.map(row));
+  $('done').replaceChildren(...done.map(row));
+  $('todo').classList.toggle('hidden', !todo.length);
+  $('empty').classList.toggle('hidden', !!todo.length || !done.length);
+  $('done').classList.toggle('hidden', !done.length);
+  $('doneHead').classList.toggle('hidden', !done.length);
+  $('clearDone').classList.toggle('hidden', readOnly);
+  $('listTools').classList.toggle('hidden', readOnly || current === DEFAULT);
+  $('count').textContent = items.length ? `${todo.length} zostáva` : '';
+  if (loaded) setStatus(items.length ? '' : 'Zoznam je prázdny – pridaj prvú položku.');
+}
+
+/* ---- nový zoznam ---- */
+$('newTab').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('newTabInput').value.trim();
+  if (!name) return;
+  const dup = allLists().find(l => norm(l.name || '') === norm(name));
+  $('newTabInput').value = ''; $('newTab').classList.add('hidden');
+  if (dup) { selectTab(dup.id); return; }
+  const now = Date.now();
+  const id = 'l-' + (keyOf(name).slice(2, 40) || 'zoznam') + '-' + now.toString(36);
+  const order = Math.max(0, ...allLists().map(l => l.order || 0)) + 1;
+  state.lists.push({ id, name, order, createdAt: now, updatedAt: now });
+  selectTab(id); touch();
+});
+$('newTabCancel').onclick = () => { $('newTabInput').value = ''; $('newTab').classList.add('hidden'); };
+
+/* ---- zmazanie zoznamu (dva ťuky) ---- */
+let armTimer = null;
+function disarmDelete() { clearTimeout(armTimer); const b = $('delList'); b.classList.remove('armed'); b.textContent = 'Odstrániť tento zoznam'; }
+$('delList').onclick = () => {
+  const b = $('delList');
+  if (current === DEFAULT) return;
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b.textContent = 'Naozaj odstrániť? Ťukni znova';
+    armTimer = setTimeout(disarmDelete, 4000);
+    return;
+  }
+  disarmDelete();
+  const now = Date.now();
+  const id = current;
+  state.lists.forEach(l => { if (l.id === id) { l.deleted = true; l.updatedAt = now; } });
+  state.items.forEach(i => { if (!i.deleted && listOf(i) === id) { i.deleted = true; i.updatedAt = now; } });
+  selectTab(DEFAULT); touch();
+};
+
+/* ---- formulár ---- */
+$('form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const v = (active >= 0 && shown[active]) ? shown[active].name : $('input').value;
+  addItem(v);
+});
+$('input').addEventListener('input', () => { active = -1; renderSugg(); });
+$('input').addEventListener('focus', renderSugg);
+$('input').addEventListener('blur', () => setTimeout(() => { $('sugg').classList.add('hidden'); }, 150));
+$('input').addEventListener('keydown', e => {
+  if (!shown.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % shown.length; renderSugg(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); active = active <= 0 ? shown.length - 1 : active - 1; renderSugg(); }
+  else if (e.key === 'Tab' && active < 0) { e.preventDefault(); $('input').value = shown[0].name; renderSugg(); }
+  else if (e.key === 'Escape') { $('sugg').classList.add('hidden'); active = -1; }
+});
+
+$('clearDone').onclick = () => {
+  const now = Date.now();
+  state.items.filter(i => !i.deleted && i.done && listOf(i) === current).forEach(i => {
+    remember(i.name);
+    i.deleted = true; i.updatedAt = now;
+  });
+  touch();
+};
+
+/* ---- zdieľanie ---- */
+function shareUrl() { return location.origin + location.pathname + '#k=' + CODE; }
+$('shareBtn').onclick = () => { $('share').classList.toggle('hidden'); };
+$('copyLink').onclick = async () => {
+  const url = shareUrl();
+  if (navigator.share) { try { await navigator.share({ title: 'Nákupný zoznam', text: 'Nákupný zoznam', url }); return; } catch (e) {} }
+  try { await navigator.clipboard.writeText(url); $('copyLink').textContent = 'Odkaz skopírovaný ✓'; setTimeout(() => { $('copyLink').textContent = 'Kopírovať odkaz na tento zoznam'; }, 2000); }
+  catch (e) { prompt('Skopíruj odkaz:', url); }
+};
+$('joinBtn').onclick = () => {
+  const v = $('joinInput').value.trim();
+  const m = v.match(/[#&?]k=([a-zA-Z0-9_-]{6,60})/) || v.match(/^([a-zA-Z0-9_-]{6,60})$/);
+  if (!m) { setStatus('Neplatný kód alebo odkaz.', true); return; }
+  location.hash = 'k=' + m[1];
+  location.reload();
+};
+
+/* ---- štart ---- */
+(function init() {
+  const cached = loadCache();
+  if (cached && cached.items) state = cached;
+  render();
+  setStatus('Načítavam zoznam…');
+  (async () => {
+    try {
+      const remote = await getDoc();
+      if (!remote && !(state.items || []).length && CODE === DEFAULT_CODE) state = seedState();
+    } catch (e) {}
+    sync();
+  })();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
